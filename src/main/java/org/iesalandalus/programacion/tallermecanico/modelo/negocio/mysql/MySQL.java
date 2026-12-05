@@ -5,7 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class MySQL {
-    private static final String HOST = "54.226.124.53";
+    private static final String HOST = "98.94.4.150";
     private static final String BBDD = "tallerMecanico";
     private static final String USUARIO = "root";
     private static final String CONTRASENA = "root";
