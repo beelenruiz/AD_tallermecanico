@@ -18,6 +18,9 @@ public class Vehiculos implements IVehiculos {
 
     private Connection conexion;
 
+    private Vehiculos() {
+    }
+
     static Vehiculos getInstancia() {
         if (instancia == null) {
             instancia = new Vehiculos();
@@ -28,6 +31,9 @@ public class Vehiculos implements IVehiculos {
     @Override
     public void comenzar() {
         conexion = MySQL.establecerConexion();
+        if (conexion == null) {
+            throw new IllegalStateException("No se ha podido conectar con la base de datos.");
+        }
     }
 
     @Override
@@ -55,7 +61,7 @@ public class Vehiculos implements IVehiculos {
                 vehiculos.add(vehiculo);
             }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return vehiculos;
@@ -109,7 +115,7 @@ public class Vehiculos implements IVehiculos {
                 }
             }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return vehiculoEncontrado;

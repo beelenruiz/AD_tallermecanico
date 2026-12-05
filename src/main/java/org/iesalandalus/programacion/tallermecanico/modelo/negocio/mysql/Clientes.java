@@ -18,6 +18,9 @@ public class Clientes implements IClientes {
 
     private Connection conexion;
 
+    private Clientes() {
+    }
+
     static Clientes getInstancia() {
         if (instancia == null) {
             instancia = new Clientes();
@@ -28,6 +31,9 @@ public class Clientes implements IClientes {
     @Override
     public void comenzar() {
         conexion = MySQL.establecerConexion();
+        if (conexion == null) {
+            throw new IllegalStateException("No se ha podido conectar con la base de datos.");
+        }
     }
 
     @Override
@@ -55,7 +61,7 @@ public class Clientes implements IClientes {
                 clientes.add(cliente);
             }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return clientes;
@@ -113,7 +119,10 @@ public class Clientes implements IClientes {
                 }
 
                 // ejecuto la consulta
-                stmt.executeUpdate();
+                int filas = stmt.executeUpdate();
+                if (filas == 0) {
+                    throw new TallerMecanicoExcepcion("No se ha podido modificar el cliente.");
+                }
 
                 clienteEncontrado = buscar(cliente);
             } catch (SQLException e) {
@@ -147,7 +156,7 @@ public class Clientes implements IClientes {
                  }
              }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return clienteEncontrado;

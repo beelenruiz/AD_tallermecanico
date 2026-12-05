@@ -14,6 +14,9 @@ public class Trabajos implements ITrabajos {
 
     private Connection conexion;
 
+    private Trabajos() {
+    }
+
     static Trabajos getInstancia() {
         if (instancia == null) {
             instancia = new Trabajos();
@@ -24,6 +27,9 @@ public class Trabajos implements ITrabajos {
     @Override
     public void comenzar() {
         conexion = MySQL.establecerConexion();
+        if (conexion == null) {
+            throw new IllegalStateException("No se ha podido conectar con la base de datos.");
+        }
     }
 
     @Override
@@ -82,7 +88,7 @@ public class Trabajos implements ITrabajos {
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return trabajos;
@@ -139,7 +145,7 @@ public class Trabajos implements ITrabajos {
     }
 
     private Map<TipoTrabajo, Integer> inicializarEstadisticas() {
-        // crea el mapa con trabajos mecanicos y de revision a 0
+        // crea el mapa con trabajos mecánicos y de revisión a 0
         Map<TipoTrabajo, Integer> estadisticas = new EnumMap<>(TipoTrabajo.class);
         for (TipoTrabajo tipoTrabajo : TipoTrabajo.values()) {
             estadisticas.put(tipoTrabajo, 0);
@@ -156,7 +162,7 @@ public class Trabajos implements ITrabajos {
         if (trabajos.contains(trabajo)) {
             throw new TallerMecanicoExcepcion("El trabajo a insertar ya existe.");
         }
-        comprobarTrabajo(trabajos, trabajo.getCliente(), trabajo.getVehiculo(), trabajo.getFechaInicio());
+        comprobarTrabajo( trabajo.getCliente(), trabajo.getVehiculo(), trabajo.getFechaInicio());
 
         // inserción
         String sql = "INSERT INTO trabajos VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -192,7 +198,9 @@ public class Trabajos implements ITrabajos {
         }
     }
 
-    private void comprobarTrabajo(List<Trabajo> trabajos, Cliente cliente, Vehiculo vehiculo, LocalDate fechaInicio) throws TallerMecanicoExcepcion {
+    private void comprobarTrabajo(Cliente cliente, Vehiculo vehiculo, LocalDate fechaInicio) throws TallerMecanicoExcepcion {
+        List<Trabajo> trabajos = get();
+
         for (Trabajo trabajo : trabajos) {
             if (!trabajo.estaCerrado()) {
                 // ya hay un trabajo activo para el cliente o vehículo
@@ -212,9 +220,10 @@ public class Trabajos implements ITrabajos {
         }
     }
 
-    private Trabajo getTrabajoAbierto(List<Trabajo> trabajos, Vehiculo vehiculo) throws TallerMecanicoExcepcion {
+    private Trabajo getTrabajoAbierto(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(vehiculo, "No puedo operar sobre un vehículo nulo.");
 
+        List<Trabajo> trabajos = get();
         Trabajo trabajoEncontrado = null;
 
         // busco un trabajo abierto que corresponda al vehículo del trabajo que buscamos
@@ -233,8 +242,7 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo, "No se puede añadir horas a un trabajo nulo.");
 
         // busco un trabajo abierto que corresponda al vehículo del trabajo que nos pasan
-        List<Trabajo> trabajos = get();
-        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajos, trabajo.getVehiculo());
+        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajo.getVehiculo());
         trabajoEncontrado.anadirHoras(horas);
 
         // actualizo
@@ -264,8 +272,7 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo, "No se puede añadir precio del material a un trabajo nulo.");
 
         // busco un trabajo abierto que corresponda al vehículo del trabajo que nos pasan
-        List<Trabajo> trabajos = get();
-        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajos, trabajo.getVehiculo());
+        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajo.getVehiculo());
         if (trabajoEncontrado instanceof Mecanico mecanico) {
             mecanico.anadirPrecioMaterial(precioMaterial);
         } else {
@@ -296,8 +303,7 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo, "No se puede cerrar un trabajo nulo.");
 
         // busco un trabajo abierto que corresponda al vehículo del trabajo que nos pasan
-        List<Trabajo> trabajos = get();
-        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajos, trabajo.getVehiculo());
+        Trabajo trabajoEncontrado = getTrabajoAbierto(trabajo.getVehiculo());
         trabajoEncontrado.cerrar(fechaFin);
 
         String sql = "UPDATE trabajos SET fechaFin = ? WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
@@ -337,7 +343,7 @@ public class Trabajos implements ITrabajos {
                 }
             }
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            throw new IllegalStateException("No se ha podido acceder a la base de datos.", e);
         }
 
         return trabajoEncontrado;
